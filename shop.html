@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>شَغَاف | هدية تلامس شَغَاف القلب</title>
+    <meta name="theme-color" content="#58131E">
+    <meta name="description" content="متجر شَغَاف للهدايا المخصصة - خشب قص ليزر، بليكسي، فينيل، وبراويز لجميع مناسباتكم السعيدة">
+
+    <!-- خط القاهرة -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { cairo: ['Cairo', 'sans-serif'] },
+                    colors: {
+                        burgundy: { DEFAULT: '#58131E', dark: '#3D0C14', soft: '#F9EFF1' },
+                        cream: { DEFAULT: '#F4EFE6', soft: '#FCF9F4', border: '#E4D9C8' },
+                        gold: { DEFAULT: '#A67C52', light: '#F4ECE1' }
+                    },
+                    boxShadow: {
+                        soft: '0 6px 24px -4px rgba(88, 19, 30, 0.08)',
+                        card: '0 2px 14px -2px rgba(88, 19, 30, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #F4EFE6;
+            color: #2B1317;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ================= الرأس (Header) ================= -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cream-border shadow-soft">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div id="shopLogoContainer" class="w-12 h-12 rounded-full overflow-hidden border-2 border-burgundy/25 bg-cream flex items-center justify-center shrink-0 shadow-sm"></div>
+                <div>
+                    <h1 class="text-xl font-black text-burgundy leading-tight">شَغَاف</h1>
+                    <p class="text-[11px] text-gold font-bold">هدية تلامس شَغَاف القلب</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="openTrackModal()" class="bg-cream hover:bg-gold-light text-burgundy border border-cream-border text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <span>تتبّع طلبك</span>
+                </button>
+                <button onclick="openOrderModal(null)" class="bg-burgundy hover:bg-burgundy-dark active:scale-95 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl shadow-md transition">
+                    طلب خاص
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= البانر الترحيبي ================= -->
+    <section class="bg-gradient-to-bl from-burgundy via-burgundy to-burgundy-dark text-white relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#F4EFE6 1px, transparent 1px); background-size: 22px 22px;"></div>
+        <div class="max-w-5xl mx-auto px-4 py-8 sm:py-10 relative z-10 text-center space-y-3">
+            <span class="inline-block bg-white/15 border border-white/20 text-gold-light text-[11px] font-bold px-3.5 py-1 rounded-full">هدايا مخصصة بالخشب • البليكسي • الفينيل • البراويز</span>
+            <h2 class="text-2xl sm:text-3xl font-black leading-snug">اختر هديتك وخصّصها بالاسم والعبارة</h2>
+            <p class="text-xs sm:text-sm text-cream/85 max-w-xl mx-auto leading-relaxed">تصفّح تشكيلتنا المختارة لمناسبات الخطوبة، الزواج، التخرج والمواليد، واطلب هديتك بخطوة واحدة مع متابعة حالة الطلب لحظة بلحظة.</p>
+        </div>
+    </section>
+
+    <!-- ================= المحتوى والكتالوج ================= -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
+        <!-- فلاتر المناسبات -->
+        <div id="occasionFilters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- شبكة المنتجات -->
+        <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div class="col-span-full py-12 text-center text-sm text-gray-500 font-bold">جاري تحميل كتالوج شَغَاف...</div>
+        </div>
+    </main>
+
+    <!-- ================= التذييل (Footer) ================= -->
+    <footer class="bg-white border-t border-cream-border mt-10">
+        <div class="max-w-5xl mx-auto px-4 py-6 text-center space-y-2">
+            <p class="text-sm font-extrabold text-burgundy">شَغَاف — هدية تلامس شَغَاف القلب</p>
+            <p class="text-xs text-gray-500">للاستفسار والتواصل المباشر عبر واتساب: <a href="https://wa.me/963952292537" target="_blank" class="text-burgundy font-bold underline" dir="ltr">0952 292 537</a></p>
+        </div>
+    </footer>
+
+    <!-- ================= نافذة تقديم الطلب ================= -->
+    <div id="orderModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl animate-fade-in overflow-hidden">
+            <div class="px-5 py-4 border-b border-cream-border bg-cream-soft flex items-center justify-between">
+                <div>
+                    <h3 id="modalProductTitle" class="text-base font-extrabold text-burgundy">تخصيص وطلب الهدية</h3>
+                    <p id="modalProductPrice" class="text-xs font-bold text-gold"></p>
+                </div>
+                <button onclick="closeOrderModal()" class="w-8 h-8 rounded-full bg-white text-gray-500 hover:text-burgundy flex items-center justify-center border border-cream-border font-bold">✕</button>
+            </div>
+
+            <!-- نموذج الطلب -->
+            <form id="customerOrderForm" onsubmit="submitCustomerOrder(event)" class="p-5 overflow-y-auto space-y-4">
+                <div id="customTypeFields" class="hidden grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">المناسبة</label>
+                        <select id="custOccasion" class="w-full bg-cream-soft border border-cream-border rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                            <option value="خطوبة">خطوبة</option>
+                            <option value="زواج">زواج</option>
+                            <option value="تخرج">تخرج</option>
+                            <option value="مولود جديد">مولود جديد</option>
+                            <option value="عيد ميلاد">عيد ميلاد</option>
+                            <option value="ذكرى زواج">ذكرى زواج</option>
+                            <option value="هدية عامة">هدية عامة</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">نوع الهدية</label>
+                        <select id="custProductType" class="w-full bg-cream-soft border border-cream-border rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                            <option value="برواز A4">برواز A4</option>
+                            <option value="بليكسي / أكريليك">بليكسي / أكريليك</option>
+                            <option value="خشب قص ليزر">خشب قص ليزر</option>
+                            <option value="فينيل مخصص">فينيل مخصص</option>
+                            <option value="بوكس هدية متكامل">بوكس هدية متكامل</option>
+                            <option value="ستاند اسم">ستاند اسم</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">الاسم الكامل <span class="text-rose-600">*</span></label>
+                        <input type="text" id="custName" required placeholder="مثال: سارة الأحمد" class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">رقم الواتساب / الهاتف <span class="text-rose-600">*</span></label>
+                        <input type="tel" id="custPhone" required placeholder="09XXXXXXXX" class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">تاريخ التسليم المطلوب <span class="text-rose-600">*</span></label>
+                    <input type="date" id="custDeliveryDate" required class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">تفاصيل التخصيص (الأسماء، العبارة، التاريخ، الألوان) <span class="text-rose-600">*</span></label>
+                    <textarea id="custDetails" rows="3" required placeholder="اكتب الأسماء والعبارة المطلوبة على الهدية وأي ملاحظات إضافية..." class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25"></textarea>
+                </div>
+
+                <button type="submit" id="submitOrderBtn" class="w-full bg-burgundy hover:bg-burgundy-dark active:scale-95 text-white font-extrabold py-3.5 rounded-xl shadow-md text-sm transition flex items-center justify-center gap-2">
+                    <span>تأكيد الطلب والمتابعة عبر واتساب</span>
+                </button>
+            </form>
+
+            <!-- شاشة نجاح الطلب -->
+            <div id="orderSuccessBox" class="hidden p-6 text-center space-y-4 animate-fade-in">
+                <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <div class="space-y-1">
+                    <h4 class="text-lg font-black text-burgundy">تم تسجيل طلبك بنجاح!</h4>
+                    <p class="text-xs text-gray-500">احتفظ برقم طلبك لتتبّع حالته في أي وقت:</p>
+                </div>
+                <div class="bg-cream-soft border-2 border-dashed border-burgundy/30 rounded-2xl py-3 px-4 flex items-center justify-center gap-3">
+                    <span id="createdOrderId" class="text-xl font-black text-burgundy tracking-wider" dir="ltr"></span>
+                    <button onclick="copyCreatedOrderId()" class="bg-burgundy text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">نسخ الرقم</button>
+                </div>
+                <a id="whatsappConfirmLink" href="#" target="_blank" rel="noopener noreferrer" class="block w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-xl shadow-md text-sm transition">
+                    إرسال التفاصيل على واتساب للتأكيد
+                </a>
+                <button onclick="closeOrderModal()" class="text-xs font-bold text-gray-500 hover:text-burgundy">العودة إلى المتجر</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= نافذة تتبّع الطلب ================= -->
+    <div id="trackModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl animate-fade-in overflow-hidden">
+            <div class="px-5 py-4 border-b border-cream-border bg-cream-soft flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-burgundy">تتبّع حالة طلبك</h3>
+                <button onclick="closeTrackModal()" class="w-8 h-8 rounded-full bg-white text-gray-500 hover:text-burgundy flex items-center justify-center border border-cream-border font-bold">✕</button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <form onsubmit="trackOrder(event)" class="flex gap-2">
+                    <input type="text" id="trackOrderInput" required placeholder="أدخل رقم الطلب (مثال: SH-1001)" class="flex-1 bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm font-bold text-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy/25" dir="ltr">
+                    <button type="submit" class="bg-burgundy hover:bg-burgundy-dark text-white font-bold text-xs px-5 rounded-xl transition">بحث</button>
+                </form>
+
+                <div id="trackResultArea"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعارات -->
+    <div id="toastContainer" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
+
+    <script>
+        const WHATSAPP_NUMBER = '963952292537';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD-qPHhpgR0xuxUALGOPBGCEpR6qRZlk1c",
+            authDomain: "shaghaf-a4015.firebaseapp.com",
+            projectId: "shaghaf-a4015",
+            storageBucket: "shaghaf-a4015.firebasestorage.app",
+            messagingSenderId: "607900095635",
+            appId: "1:607900095635:web:a304ba95ae2e1ec5352966",
+            measurementId: "G-HFE6HF2G5P"
+        };
+
+        const DEFAULT_LOGO_SVG = `
+            <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="120" fill="#F4EFE6"/>
+                <circle cx="60" cy="60" r="54" fill="none" stroke="#58131E" stroke-width="3.5"/>
+                <circle cx="60" cy="60" r="48" fill="none" stroke="#58131E" stroke-width="1" stroke-dasharray="3 2"/>
+                <path d="M32 24 C45 14, 75 14, 88 24 C75 20, 68 28, 60 22 C52 28, 45 20, 32 24 Z" fill="#58131E"/>
+                <path d="M32 96 C45 106, 75 106, 88 96 C75 100, 68 92, 60 98 C52 92, 45 100, 32 96 Z" fill="#58131E"/>
+                <text x="60" y="70" text-anchor="middle" fill="#58131E" font-family="Cairo, sans-serif" font-weight="800" font-size="30">شَغَاف</text>
+            </svg>
+        `;
+
+        const SAMPLE_PRODUCTS = [
+            {
+                id: 'PRD-1',
+                title: 'برواز خطوبة A4 بالورد المجفف',
+                occasion: 'خطوبة',
+                productType: 'برواز A4',
+                description: 'برواز أنيق بقياس A4 بخلفية كريمية وكتابة الأسماء وتاريخ الخطوبة بالذهبي مع تنسيق ورد مجفف.',
+                priceSYP: 180000,
+                priceUSD: 0,
+                image: '',
+                active: true
+            },
+            {
+                id: 'PRD-2',
+                title: 'ستاند تخرج بليكسي شفاف',
+                occasion: 'تخرج',
+                productType: 'بليكسي / أكريليك',
+                description: 'ستاند أكريليك شفاف عالي الجودة مع قاعدة خشب مقصوصة بالليزر باسم الخريج والاختصاص وسنة التخرج.',
+                priceSYP: 0,
+                priceUSD: 15,
+                image: '',
+                active: true
+            },
+            {
+                id: 'PRD-3',
+                title: 'لوحة مولود جديد (خشب ليزر)',
+                occasion: 'مولود جديد',
+                productType: 'خشب قص ليزر',
+                description: 'لوحة خشبية محفورة ومقصوصة بالليزر تتضمن اسم المولود وتاريخ ووقت الولادة مع زخارف ناعمة.',
+                priceSYP: 150000,
+                priceUSD: 0,
+                image: '',
+                active: true
+            },
+            {
+                id: 'PRD-4',
+                title: 'بوكس هدية شَغَاف المتكامل',
+                occasion: 'هدية عامة',
+                productType: 'بوكس هدية متكامل',
+                description: 'بوكس هدية فاخر قابل للتخصيص بالاسم والعبارة، بتغليف أنيق يناسب جميع المناسبات الخاصة.',
+                priceSYP: 0,
+                priceUSD: 25,
+                image: '',
+                active: true
+            }
+        ];
+
+        const OCCASION_TABS = ['الكل', 'خطوبة', 'زواج', 'تخرج', 'مولود جديد', 'عيد ميلاد', 'ذكرى زواج', 'هدية عامة'];
+        const STATUS_STEPS = ['بانتظار التصميم', 'قيد القص والتنفيذ', 'جاهز للتسليم', 'منتهي / تم التسليم'];
+
+        let db = null;
+        let products = [];
+        let selectedOccasion = 'الكل';
+        let currentProduct = null;
+        let lastCreatedId = '';
+
+        function formatSYP(v) { return (Math.round(Number(v) || 0)).toLocaleString('en-US') + ' ل.س'; }
+        function formatUSD(v) { return '$' + (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+        function formatProductPrice(p) {
+            let parts = [];
+            if (Number(p.priceSYP) > 0) parts.push(formatSYP(p.priceSYP));
+            if (Number(p.priceUSD) > 0) parts.push(formatUSD(p.priceUSD));
+            return parts.length ? parts.join(' / ') : 'السعر عند الطلب';
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+
+        function getTodayStr() {
+            const now = new Date();
+            return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        }
+
+        function addDaysStr(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return new Date(d - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        }
+
+        function showToast(msg) {
+            const c = document.getElementById('toastContainer');
+            const t = document.createElement('div');
+            t.className = 'bg-burgundy text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl text-center animate-fade-in pointer-events-auto';
+            t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 2500);
+        }
+
+        function renderLogo(logoData) {
+            const el = document.getElementById('shopLogoContainer');
+            el.innerHTML = logoData
+                ? `<img src="${logoData}" alt="شعار شَغَاف" class="w-full h-full object-cover">`
+                : DEFAULT_LOGO_SVG;
+        }
+
+        function renderFilters() {
+            const container = document.getElementById('occasionFilters');
+            container.innerHTML = OCCASION_TABS.map(occ => {
+                const active = selectedOccasion === occ;
+                return `<button onclick="setOccasion('${occ}')" class="shrink-0 px-4 py-2 rounded-xl text-xs font-bold border transition ${active ? 'bg-burgundy text-white border-burgundy shadow-sm' : 'bg-white text-gray-600 border-cream-border hover:border-burgundy/40'}">${occ}</button>`;
+            }).join('');
+        }
+
+        function setOccasion(occ) {
+            selectedOccasion = occ;
+            renderFilters();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const visible = products.filter(p => p.active !== false);
+            const filtered = selectedOccasion === 'الكل' ? visible : visible.filter(p => p.occasion === selectedOccasion);
+            const grid = document.getElementById('productsGrid');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-cream-border shadow-card space-y-3">
+                        <p class="text-sm font-extrabold text-burgundy">لا توجد هدايا مضافة في هذا التصنيف حالياً</p>
+                        <button onclick="openOrderModal(null)" class="bg-burgundy text-white text-xs font-bold px-5 py-2.5 rounded-xl">اطلب هدية مخصصة الآن</button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => `
+                <div class="bg-white rounded-3xl border border-cream-border shadow-card overflow-hidden flex flex-col justify-between hover:border-burgundy/40 transition animate-fade-in">
+                    <div>
+                        <div class="aspect-[4/3] bg-gradient-to-br from-cream to-gold-light relative overflow-hidden flex items-center justify-center">
+                            ${p.image
+                                ? `<img src="${p.image}" alt="${escapeHtml(p.title)}" class="w-full h-full object-cover">`
+                                : `<div class="text-center p-6 space-y-1.5">
+                                        <div class="w-16 h-16 mx-auto rounded-full overflow-hidden border-2 border-burgundy/20 opacity-85">${DEFAULT_LOGO_SVG}</div>
+                                        <span class="block text-[11px] font-bold text-burgundy/70">${escapeHtml(p.productType)}</span>
+                                   </div>`
+                            }
+                            <span class="absolute top-3 right-3 bg-white/90 backdrop-blur-xs text-burgundy text-[11px] font-extrabold px-3 py-1 rounded-xl shadow-xs">${escapeHtml(p.occasion)}</span>
+                        </div>
+
+                        <div class="p-4 space-y-2">
+                            <span class="inline-block text-[10px] font-bold text-gold bg-gold-light px-2.5 py-0.5 rounded-lg">${escapeHtml(p.productType)}</span>
+                            <h3 class="text-base font-extrabold text-burgundy leading-snug">${escapeHtml(p.title)}</h3>
+                            ${p.description ? `<p class="text-xs text-gray-500 leading-relaxed">${escapeHtml(p.description)}</p>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="px-4 pb-4 pt-2 flex items-center justify-between gap-2 border-t border-cream-border/50">
+                        <div>
+                            <span class="block text-[10px] text-gray-400 font-semibold">السعر</span>
+                            <span class="text-sm font-black text-burgundy">${formatProductPrice(p)}</span>
+                        </div>
+                        <button onclick="openOrderModal('${p.id}')" class="bg-burgundy hover:bg-burgundy-dark active:scale-95 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition">
+                            اطلب الآن
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ================= نافذة الطلب =================
+        function openOrderModal(productId) {
+            currentProduct = productId ? products.find(p => p.id === productId) : null;
+            document.getElementById('customerOrderForm').reset();
+            document.getElementById('customerOrderForm').classList.remove('hidden');
+            document.getElementById('orderSuccessBox').classList.add('hidden');
+            document.getElementById('custDeliveryDate').value = addDaysStr(2);
+            document.getElementById('custDeliveryDate').min = getTodayStr();
+
+            if (currentProduct) {
+                document.getElementById('modalProductTitle').textContent = currentProduct.title;
+                document.getElementById('modalProductPrice').textContent = formatProductPrice(currentProduct);
+                document.getElementById('customTypeFields').classList.add('hidden');
+            } else {
+                document.getElementById('modalProductTitle').textContent = 'طلب هدية مخصصة';
+                document.getElementById('modalProductPrice').textContent = 'تحديد السعر حسب التفاصيل عبر واتساب';
+                document.getElementById('customTypeFields').classList.remove('hidden');
+            }
+
+            document.getElementById('orderModal').classList.remove('hidden');
+        }
+
+        function closeOrderModal() {
+            document.getElementById('orderModal').classList.add('hidden');
+        }
+
+        async function submitCustomerOrder(event) {
+            event.preventDefault();
+            const btn = document.getElementById('submitOrderBtn');
+            btn.disabled = true;
+            btn.textContent = 'جاري تسجيل الطلب...';
+
+            const orderId = 'SH-' + String(Date.now()).slice(-4);
+            const name = document.getElementById('custName').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const deliveryDate = document.getElementById('custDeliveryDate').value;
+            const details = document.getElementById('custDetails').value.trim();
+
+            const occasion = currentProduct ? currentProduct.occasion : document.getElementById('custOccasion').value;
+            const productType = currentProduct ? currentProduct.productType : document.getElementById('custProductType').value;
+            const fullDetails = currentProduct ? `[${currentProduct.title}]\n${details}` : details;
+
+            const orderObj = {
+                id: orderId,
+                customer: name,
+                phone: phone,
+                occasion: occasion,
+                productType: productType,
+                receivedDate: getTodayStr(),
+                deliveryDate: deliveryDate,
+                details: fullDetails,
+                priceSYP: currentProduct ? (Number(currentProduct.priceSYP) || 0) : 0,
+                paidSYP: 0,
+                priceUSD: currentProduct ? (Number(currentProduct.priceUSD) || 0) : 0,
+                paidUSD: 0,
+                status: 'بانتظار التصميم',
+                source: 'المتجر',
+                updatedAt: Date.now()
+            };
+
+            try {
+                if (db) {
+                    await db.collection('orders').doc(orderId).set(orderObj);
+                }
+            } catch (err) {
+                console.error('Error saving order:', err);
+            }
+
+            const priceLine = currentProduct ? `\nالسعر: ${formatProductPrice(currentProduct)}` : '';
+            const waText = `مرحباً شَغَاف، قمت بتسجيل طلب جديد من المتجر:\nرقم الطلب: #${orderId}\nالاسم: ${name}\nالهدية: ${currentProduct ? currentProduct.title : productType}\nالمناسبة: ${occasion}${priceLine}\nتاريخ التسليم المطلوب: ${deliveryDate}\nالتفاصيل: ${details}`;
+            const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
+
+            lastCreatedId = orderId;
+            document.getElementById('createdOrderId').textContent = orderId;
+            document.getElementById('whatsappConfirmLink').href = waUrl;
+            document.getElementById('customerOrderForm').classList.add('hidden');
+            document.getElementById('orderSuccessBox').classList.remove('hidden');
+
+            btn.disabled = false;
+            btn.textContent = 'تأكيد الطلب والمتابعة عبر واتساب';
+            window.open(waUrl, '_blank');
+        }
+
+        function copyCreatedOrderId() {
+            navigator.clipboard?.writeText(lastCreatedId).then(() => showToast('تم نسخ رقم الطلب')).catch(() => {});
+        }
+
+        // ================= تتبّع الطلب =================
+        function openTrackModal() {
+            document.getElementById('trackOrderInput').value = '';
+            document.getElementById('trackResultArea').innerHTML = '';
+            document.getElementById('trackModal').classList.remove('hidden');
+        }
+
+        function closeTrackModal() {
+            document.getElementById('trackModal').classList.add('hidden');
+        }
+
+        async function trackOrder(event) {
+            event.preventDefault();
+            const raw = document.getElementById('trackOrderInput').value.trim().toUpperCase().replace(/^#/, '');
+            if (!raw) return;
+            const orderId = raw.startsWith('SH-') ? raw : ('SH-' + raw);
+            const resultArea = document.getElementById('trackResultArea');
+            resultArea.innerHTML = `<p class="text-xs text-center text-gray-500 py-4 font-bold">جاري البحث عن الطلب ${escapeHtml(orderId)}...</p>`;
+
+            try {
+                const doc = await db.collection('orders').doc(orderId).get();
+                if (!doc.exists) {
+                    resultArea.innerHTML = `
+                        <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-center text-xs font-bold">
+                            لم يتم العثور على طلب بالرقم (${escapeHtml(orderId)}). يرجى التأكد من الرقم والمحاولة مجدداً.
+                        </div>
+                    `;
+                    return;
+                }
+                const o = doc.data();
+                const currentIdx = Math.max(0, STATUS_STEPS.indexOf(o.status));
+
+                const stepsHtml = STATUS_STEPS.map((st, idx) => {
+                    const done = idx <= currentIdx;
+                    return `
+                        <div class="flex items-center gap-3">
+                            <div class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${done ? 'bg-burgundy text-white' : 'bg-cream text-gray-400 border border-cream-border'}">
+                                ${done ? '✓' : (idx + 1)}
+                            </div>
+                            <span class="text-xs font-bold ${done ? 'text-burgundy' : 'text-gray-400'}">${st}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                resultArea.innerHTML = `
+                    <div class="bg-cream-soft border border-cream-border rounded-2xl p-4 space-y-4 animate-fade-in">
+                        <div class="flex items-center justify-between border-b border-cream-border pb-2.5">
+                            <div>
+                                <p class="text-sm font-black text-burgundy">${escapeHtml(o.customer)}</p>
+                                <p class="text-[11px] text-gray-500">${escapeHtml(o.productType)} • ${escapeHtml(o.occasion)}</p>
+                            </div>
+                            <span class="bg-burgundy text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">#${escapeHtml(o.id)}</span>
+                        </div>
+                        <div class="space-y-2.5">${stepsHtml}</div>
+                        <div class="pt-2 border-t border-cream-border text-xs text-gray-600 flex justify-between">
+                            <span>موعد التسليم المتوقع:</span>
+                            <strong class="text-burgundy">${escapeHtml(o.deliveryDate || '-')}</strong>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                resultArea.innerHTML = `<p class="text-xs text-center text-rose-700 py-4 font-bold">تعذر الاتصال حالياً، يرجى المحاولة لاحقاً.</p>`;
+            }
+        }
+
+        // ================= التشغيل والربط =================
+        window.onload = function() {
+            renderLogo(null);
+            renderFilters();
+
+            try {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+
+                // جلب الشعار من إعدادات تطبيقك
+                db.collection('settings').doc('general').onSnapshot((doc) => {
+                    if (doc.exists && doc.data().customLogo) {
+                        renderLogo(doc.data().customLogo);
+                    } else {
+                        renderLogo(null);
+                    }
+                });
+
+                // جلب منتجات الكتالوج لحظياً
+                db.collection('products').onSnapshot((snapshot) => {
+                    if (snapshot.empty) {
+                        products = SAMPLE_PRODUCTS;
+                    } else {
+                        const list = [];
+                        snapshot.forEach(doc => list.push(doc.data()));
+                        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        products = list;
+                    }
+                    renderProducts();
+                }, () => {
+                    products = SAMPLE_PRODUCTS;
+                    renderProducts();
+                });
+            } catch (e) {
+                products = SAMPLE_PRODUCTS;
+                renderProducts();
+            }
+        };
+    </script>
+</body>
+</html>
