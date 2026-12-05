@@ -1,0 +1,1638 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>إدارة شَغَاف</title>
+
+    <!-- وسوم تطبيق الويب التقدمي (PWA) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="إدارة شَغَاف">
+    <meta name="theme-color" content="#58131E">
+    <meta name="description" content="نظام إدارة الطلبات والتسعير والحسابات لمتجر شَغَاف - هدية تلامس شَغَاف القلب">
+
+    <!-- خط القاهرة من غوغل -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        burgundy: {
+                            DEFAULT: '#58131E',
+                            dark: '#3D0C14',
+                            soft: '#F9EFF1',
+                        },
+                        cream: {
+                            DEFAULT: '#F4EFE6',
+                            soft: '#FCF9F4',
+                            border: '#E4D9C8',
+                        },
+                        gold: {
+                            DEFAULT: '#A67C52',
+                            light: '#F4ECE1',
+                        }
+                    },
+                    boxShadow: {
+                        soft: '0 4px 20px -2px rgba(88, 19, 30, 0.07)',
+                        card: '0 2px 12px -2px rgba(88, 19, 30, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- مكتبة تصدير PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #F4EFE6;
+            color: #2B1317;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* إخفاء شريط التمرير الأفقي */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* حركات سلسة */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+
+        /* تنسيق الطباعة الاحترافي لفاتورة PDF فقط */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #pdfInvoiceContent, #pdfInvoiceContent * {
+                visibility: visible !important;
+            }
+            #pdfInvoiceContent {
+                position: fixed !important;
+                inset: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 20px !important;
+                box-shadow: none !important;
+                border: none !important;
+                background: #FFFFFF !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-10">
+
+    <!-- ================= الرأس (Header) ================= -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cream-border shadow-soft">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <!-- الشعار القابل للنقر لرفع لوغو مخصص -->
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="triggerLogoUpload()" title="اضغط لتغيير شعار شَغَاف" class="relative group w-12 h-12 rounded-full overflow-hidden border-2 border-burgundy/20 bg-cream flex items-center justify-center shrink-0 shadow-sm hover:border-burgundy transition">
+                    <div id="headerLogoContainer" class="w-full h-full flex items-center justify-center"></div>
+                    <div class="absolute inset-0 bg-burgundy/70 text-white text-[9px] font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 transition">تغيير</div>
+                </button>
+                <div>
+                    <h1 class="text-xl font-extrabold text-burgundy leading-tight">إدارة شَغَاف</h1>
+                    <p class="text-[11px] text-gold font-bold">هدية تلامس شَغَاف القلب</p>
+                </div>
+            </div>
+
+            <!-- زر طلب جديد -->
+            <button onclick="openOrderModal()" class="bg-burgundy hover:bg-burgundy-dark active:scale-95 transition text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-md flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span>طلب جديد</span>
+            </button>
+        </div>
+
+        <!-- شريط التنقل العلوي للكمبيوتر والتابلت -->
+        <nav class="hidden md:block border-t border-cream-border/60 bg-cream-soft/70">
+            <div class="max-w-6xl mx-auto px-4 flex gap-1">
+                <button onclick="switchTab('active')" data-tab="active" class="desktop-nav-btn flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                    <span>الطلبات الحالية</span>
+                </button>
+                <button onclick="switchTab('completed')" data-tab="completed" class="desktop-nav-btn flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    <span>الطلبات المنتهية</span>
+                </button>
+                <button onclick="switchTab('calculator')" data-tab="calculator" class="desktop-nav-btn flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    <span>حاسبة التسعير</span>
+                </button>
+                <button onclick="switchTab('settings')" data-tab="settings" class="desktop-nav-btn flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>الحسابات والإعدادات</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- عنصر رفع الشعار المخفي (مرتبط بالرأس والإعدادات) -->
+    <input type="file" id="globalLogoInput" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
+
+    <!-- ================= المحتوى الرئيسي ================= -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5">
+
+        <!-- تنبيه البيانات التجريبية -->
+        <div id="sampleDataBanner" class="hidden mb-4 bg-gold-light border border-gold/40 text-burgundy rounded-2xl px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 shadow-card">
+            <span class="font-semibold">تمت إضافة طلبين تجريبيين (واحد حالي وواحد منتهي) لتجربة التطبيق مباشرة.</span>
+            <div class="flex items-center gap-2">
+                <button onclick="clearSampleData()" class="bg-burgundy text-white font-bold px-3 py-1.5 rounded-lg hover:bg-burgundy-dark transition">مسح البيانات التجريبية</button>
+                <button onclick="dismissSampleBanner()" class="text-burgundy/70 font-bold px-2 py-1 hover:underline">إخفاء</button>
+            </div>
+        </div>
+
+        <!-- ================= التبويب 1: الطلبات الحالية ================= -->
+        <section id="tab-active" class="tab-section space-y-4 animate-fade-in">
+            <!-- شريط ملخص الحالات -->
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+                <div class="bg-white rounded-2xl p-3.5 border border-cream-border shadow-card text-center">
+                    <span class="block text-[11px] font-bold text-amber-700 mb-1">بانتظار التصميم</span>
+                    <span id="countPending" class="text-2xl font-extrabold text-burgundy">0</span>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-cream-border shadow-card text-center">
+                    <span class="block text-[11px] font-bold text-blue-700 mb-1">قيد القص والتنفيذ</span>
+                    <span id="countProduction" class="text-2xl font-extrabold text-burgundy">0</span>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-cream-border shadow-card text-center">
+                    <span class="block text-[11px] font-bold text-teal-700 mb-1">جاهز للتسليم</span>
+                    <span id="countReady" class="text-2xl font-extrabold text-burgundy">0</span>
+                </div>
+            </div>
+
+            <!-- البحث وفلاتر الحالة -->
+            <div class="space-y-3">
+                <div class="relative">
+                    <input type="text" id="searchActiveInput" oninput="renderActiveOrders()" placeholder="ابحث باسم الزبون، الرقم، المنتج، أو تفاصيل التخصيص..." class="w-full bg-white border border-cream-border rounded-2xl pr-11 pl-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25 focus:border-burgundy shadow-card transition">
+                    <svg class="w-5 h-5 text-gold absolute right-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+                <div id="activeFilterPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+            </div>
+
+            <!-- قائمة الطلبات الحالية -->
+            <div id="activeOrdersList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ================= التبويب 2: الطلبات المنتهية (الأرشيف) ================= -->
+        <section id="tab-completed" class="tab-section hidden space-y-4 animate-fade-in">
+            <div class="bg-white rounded-2xl p-4 border border-cream-border shadow-card flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-burgundy">أرشيف الطلبات المنتهية</h2>
+                    <p class="text-xs text-gray-500">جميع الطلبات التي تم تسليمها للزبائن لسهولة الرجوع إليها أو طباعة فواتيرها.</p>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2 rounded-xl text-xs font-extrabold">
+                    إجمالي المنتهية: <span id="completedTotalCount">0</span>
+                </div>
+            </div>
+
+            <!-- البحث والفلترة بالشهر -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div class="sm:col-span-8 relative">
+                    <input type="text" id="searchCompletedInput" oninput="renderCompletedOrders()" placeholder="ابحث في الأرشيف بالاسم، المناسبة، أو المنتج..." class="w-full bg-white border border-cream-border rounded-2xl pr-11 pl-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25 focus:border-burgundy shadow-card">
+                    <svg class="w-5 h-5 text-gold absolute right-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+                <div class="sm:col-span-4 flex items-center gap-2">
+                    <input type="month" id="completedMonthFilter" onchange="renderCompletedOrders()" class="w-full bg-white border border-cream-border rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy/25 shadow-card">
+                    <button onclick="clearCompletedMonth()" title="مسح فلتر الشهر" class="px-3 py-3 bg-white border border-cream-border rounded-2xl text-xs font-bold text-gray-500 hover:text-burgundy shadow-card shrink-0">الكل</button>
+                </div>
+            </div>
+
+            <!-- قائمة الطلبات المنتهية -->
+            <div id="completedOrdersList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ================= التبويب 3: حاسبة التسعير بالعملتين ================= -->
+        <section id="tab-calculator" class="tab-section hidden animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- المدخلات -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-cream-border shadow-card space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cream-border/70 pb-3">
+                        <h2 class="text-base font-extrabold text-burgundy">حاسبة التسعير (ل.س / $)</h2>
+                        <div class="flex items-center gap-1.5 bg-cream p-1 rounded-xl border border-cream-border">
+                            <button type="button" id="calcCurrSYP" onclick="setCalcCurrency('SYP')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-burgundy text-white">ليرة سورية (ل.س)</button>
+                            <button type="button" id="calcCurrUSD" onclick="setCalcCurrency('USD')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-gray-600">دولار ($)</button>
+                        </div>
+                    </div>
+
+                    <!-- سعر الصرف -->
+                    <div class="bg-cream-soft border border-cream-border rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                        <label for="exchangeRateInput" class="text-xs font-bold text-burgundy">سعر الصرف المعتمد (1$ = ل.س):</label>
+                        <input type="number" id="exchangeRateInput" oninput="updateExchangeRate()" min="1" class="w-36 bg-white border border-cream-border rounded-xl px-3 py-1.5 text-sm font-extrabold text-burgundy text-center focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    </div>
+
+                    <!-- خانات التكلفة -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">تكلفة المواد (خشب / بليكسي / فينيل / برواز)</label>
+                            <input type="number" id="calcMaterials" oninput="calculatePrice()" min="0" step="any" placeholder="0" class="calc-field w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">أجور القص الليزري / الطباعة</label>
+                            <input type="number" id="calcLaser" oninput="calculatePrice()" min="0" step="any" placeholder="0" class="calc-field w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">التغليف والإكسسوارات</label>
+                            <input type="number" id="calcPackaging" oninput="calculatePrice()" min="0" step="any" placeholder="0" class="calc-field w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">التصميم والتوصيل / مصاريف إضافية</label>
+                            <input type="number" id="calcExtra" oninput="calculatePrice()" min="0" step="any" placeholder="0" class="calc-field w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                        </div>
+                    </div>
+
+                    <!-- هامش الربح -->
+                    <div class="pt-2 border-t border-cream-border/70 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold text-gray-700">نسبة هامش الربح (%)</label>
+                            <span id="calcMarginBadge" class="text-xs font-extrabold text-burgundy bg-burgundy-soft px-2.5 py-0.5 rounded-lg">50%</span>
+                        </div>
+                        <div class="grid grid-cols-5 gap-2">
+                            <button type="button" onclick="setCalcMargin(25)" class="py-2 rounded-xl text-xs font-bold border border-cream-border bg-cream-soft text-burgundy hover:bg-burgundy hover:text-white transition">25%</button>
+                            <button type="button" onclick="setCalcMargin(40)" class="py-2 rounded-xl text-xs font-bold border border-cream-border bg-cream-soft text-burgundy hover:bg-burgundy hover:text-white transition">40%</button>
+                            <button type="button" onclick="setCalcMargin(50)" class="py-2 rounded-xl text-xs font-bold border border-cream-border bg-cream-soft text-burgundy hover:bg-burgundy hover:text-white transition">50%</button>
+                            <button type="button" onclick="setCalcMargin(70)" class="py-2 rounded-xl text-xs font-bold border border-cream-border bg-cream-soft text-burgundy hover:bg-burgundy hover:text-white transition">70%</button>
+                            <button type="button" onclick="setCalcMargin(100)" class="py-2 rounded-xl text-xs font-bold border border-cream-border bg-cream-soft text-burgundy hover:bg-burgundy hover:text-white transition">100%</button>
+                        </div>
+                        <input type="number" id="calcMarginInput" value="50" oninput="calculatePrice()" min="0" class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    </div>
+                </div>
+
+                <!-- بطاقة النتائج -->
+                <div class="lg:col-span-5 bg-gradient-to-br from-burgundy to-burgundy-dark text-white rounded-2xl p-6 shadow-lg space-y-5 lg:sticky lg:top-28">
+                    <div class="flex items-center justify-between border-b border-white/15 pb-3">
+                        <h3 class="text-base font-extrabold">ملخص التسعير المقترح</h3>
+                        <span class="text-[11px] bg-white/15 px-2.5 py-1 rounded-lg font-bold">بالعملتين معاً</span>
+                    </div>
+
+                    <div class="space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between bg-white/10 rounded-xl px-4 py-3">
+                            <span class="text-cream/80">إجمالي التكلفة</span>
+                            <div class="text-left">
+                                <span id="resCostSYP" class="block font-extrabold text-sm">0 ل.س</span>
+                                <span id="resCostUSD" class="block text-[11px] text-gold-light">$0.00</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between bg-white/10 rounded-xl px-4 py-3">
+                            <span class="text-cream/80">صافي الربح</span>
+                            <div class="text-left">
+                                <span id="resProfitSYP" class="block font-extrabold text-sm text-gold-light">0 ل.س</span>
+                                <span id="resProfitUSD" class="block text-[11px] text-cream/80">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-cream rounded-2xl p-4 text-center space-y-1 shadow-inner">
+                        <p class="text-xs font-bold text-gold">السعر النهائي المقترح للزبون</p>
+                        <p id="resFinalSYP" class="text-2xl font-extrabold text-burgundy">0 ل.س</p>
+                        <p id="resFinalUSD" class="text-base font-extrabold text-burgundy/80">$0.00</p>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <button onclick="convertCalcToOrder()" class="w-full bg-gold hover:bg-amber-700 active:scale-95 transition text-white font-extrabold py-3 rounded-xl shadow-md text-sm flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            <span>تحويل إلى طلب جديد</span>
+                        </button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="copyQuoteText()" class="bg-white/15 hover:bg-white/25 active:scale-95 transition text-white font-bold py-2.5 rounded-xl text-xs">نسخ عرض السعر</button>
+                            <button onclick="resetCalculator()" class="bg-white/10 hover:bg-white/20 active:scale-95 transition text-cream/90 font-bold py-2.5 rounded-xl text-xs">تصفير الحاسبة</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= التبويب 4: الحسابات والإعدادات ================= -->
+        <section id="tab-settings" class="tab-section hidden space-y-5 animate-fade-in">
+            <!-- ملخص الحسابات بالعملتين -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- ملخص الليرة السورية -->
+                <div class="bg-white rounded-2xl p-5 border border-cream-border shadow-card space-y-3">
+                    <div class="flex items-center justify-between border-b border-cream-border/70 pb-2.5">
+                        <h3 class="text-base font-extrabold text-burgundy">ملخص الليرة السورية (ل.س)</h3>
+                        <span class="text-xs font-bold bg-burgundy-soft text-burgundy px-2.5 py-1 rounded-lg">SYP</span>
+                    </div>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between py-1.5 border-b border-cream-border/40">
+                            <span class="text-gray-500 font-semibold">إجمالي المبيعات</span>
+                            <span id="finSalesSYP" class="font-extrabold text-gray-800">0 ل.س</span>
+                        </div>
+                        <div class="flex justify-between py-1.5 border-b border-cream-border/40">
+                            <span class="text-gray-500 font-semibold">المقبوض فعلياً (العربون/المدفوع)</span>
+                            <span id="finCollectedSYP" class="font-extrabold text-emerald-700">0 ل.س</span>
+                        </div>
+                        <div class="flex justify-between py-1.5 border-b border-cream-border/40">
+                            <span class="text-gray-500 font-semibold">المتبقي عند الزبائن</span>
+                            <span id="finRemainingSYP" class="font-extrabold text-amber-700">0 ل.س</span>
+                        </div>
+                        <div class="flex justify-between py-1.5 border-b border-cream-border/40">
+                            <span class="text-gray-500 font-semibold">المصاريف</span>
+                            <span id="finExpensesSYP" class="font-extrabold text-rose-700">0 ل.س</span>
+                        </div>
+                        <div class="flex justify-between pt-2 bg-burgundy-soft rounded-xl px-3 py-2.5">
+                            <span class="text-burgundy font-extrabold">صافي الربح (المبيعات - المصاريف)</span>
+                            <span id="finNetSYP" class="font-extrabold text-burgundy text-sm">0 ل.س</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ملخص الدولار -->
+                <div class="bg-white rounded-2xl p-5 border border-cream-border shadow-card space-y-3">
+                    <div class="flex items-center justify-between border-b border-cream-border/70 pb-2.5">
+                        <h3 class="text-base font-extrabold text-burgundy">ملخص الدولار ($)</h3>
+                        <span class="text-xs font-bold bg-gold-light text-gold px-2.5 py-1 rounded-lg">USD</span>
+                    </div>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between py-1.5 border-b border-cream-border/40">
+                            <span class="text-gray-500 font-semibold">إجمالي المبيعات</span>
+                            <span id="finSalesUSD" class="font-extrabold text-gray-800">$0.00</span>
+                        </div>
+                        <div class="flex justify-between py-1.5 border-b border-cream-border/40">
+                            <span class="text-gray-500 font-semibold">المقبوض فعلياً (العربون/المدفوع)</span>
+                            <span id="finCollectedUSD" class="font-extrabold text-emerald-700">$0.00</span>
+                        </div>
+                        <div class="flex justify-between py-1.5 border-b border-cream-border/40">
+                            <span class="text-gray-500 font-semibold">المتبقي عند الزبائن</span>
+                            <span id="finRemainingUSD" class="font-extrabold text-amber-700">$0.00</span>
+                        </div>
+                        <div class="flex justify-between py-1.5 border-b border-cream-border/40">
+                            <span class="text-gray-500 font-semibold">المصاريف</span>
+                            <span id="finExpensesUSD" class="font-extrabold text-rose-700">$0.00</span>
+                        </div>
+                        <div class="flex justify-between pt-2 bg-gold-light rounded-xl px-3 py-2.5">
+                            <span class="text-burgundy font-extrabold">صافي الربح (المبيعات - المصاريف)</span>
+                            <span id="finNetUSD" class="font-extrabold text-burgundy text-sm">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- متتبع المصاريف -->
+            <div class="bg-white rounded-2xl p-5 border border-cream-border shadow-card space-y-4">
+                <h2 class="text-base font-extrabold text-burgundy">سجل المصاريف (مواد، قص ليزر، إعلانات...)</h2>
+                <form onsubmit="addExpense(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <input type="text" id="expDesc" required placeholder="بيان المصروف..." class="sm:col-span-4 bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    <input type="number" id="expAmount" required min="0.01" step="any" placeholder="المبلغ" class="sm:col-span-2 bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    <select id="expCurrency" class="sm:col-span-2 bg-cream-soft border border-cream-border rounded-xl px-3 py-2.5 text-sm font-bold text-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                        <option value="SYP">ليرة سورية (ل.س)</option>
+                        <option value="USD">دولار ($)</option>
+                    </select>
+                    <input type="date" id="expDate" required class="sm:col-span-2 bg-cream-soft border border-cream-border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    <button type="submit" class="sm:col-span-2 bg-burgundy hover:bg-burgundy-dark active:scale-95 transition text-white font-bold text-sm rounded-xl py-2.5 shadow-sm">إضافة</button>
+                </form>
+                <div id="expensesList" class="divide-y divide-cream-border/50"></div>
+            </div>
+
+            <!-- تخصيص اللوغو + النسخ الاحتياطي -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- بطاقة تخصيص الشعار -->
+                <div class="bg-white rounded-2xl p-5 border border-cream-border shadow-card space-y-4">
+                    <h2 class="text-base font-extrabold text-burgundy">تخصيص شعار (لوغو) شَغَاف</h2>
+                    <div class="flex items-center gap-4">
+                        <div id="settingsLogoPreview" class="w-16 h-16 rounded-full overflow-hidden border-2 border-burgundy/30 bg-cream flex items-center justify-center shrink-0"></div>
+                        <p class="text-xs text-gray-500 leading-relaxed">ارفع صورة لوغو شَغَاف من جهازك ليظهر تلقائياً في أعلى التطبيق وداخل كل فاتورة PDF تصدّرها للزبائن.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                        <button type="button" onclick="triggerLogoUpload()" class="flex-1 bg-burgundy hover:bg-burgundy-dark active:scale-95 transition text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm">رفع لوغو شَغَاف</button>
+                        <button type="button" onclick="resetLogo()" class="bg-cream hover:bg-cream-border/60 text-burgundy text-xs font-bold px-4 py-2.5 rounded-xl transition">استعادة الافتراضي</button>
+                    </div>
+                </div>
+
+                <!-- بطاقة النسخ الاحتياطي -->
+                <div class="bg-white rounded-2xl p-5 border border-cream-border shadow-card space-y-4">
+                    <h2 class="text-base font-extrabold text-burgundy">النسخ الاحتياطي واستعادة البيانات</h2>
+                    <p class="text-xs text-gray-500 leading-relaxed">احفظ نسخة احتياطية كاملة لطلباتك ومصاريفك وإعداداتك بملف JSON لتتمكن من استعادتها على أي جهاز آخر.</p>
+                    <div class="flex flex-wrap gap-2.5">
+                        <button onclick="exportBackup()" class="flex-1 bg-burgundy hover:bg-burgundy-dark active:scale-95 transition text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm">تصدير نسخة احتياطية</button>
+                        <label class="flex-1 cursor-pointer text-center bg-burgundy-soft hover:bg-rose-100 text-burgundy border border-burgundy/20 text-xs font-bold px-4 py-2.5 rounded-xl transition">
+                            <span>استيراد نسخة</span>
+                            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= شريط التنقل السفلي للموبايل ================= -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-cream-border shadow-[0_-4px_20px_rgba(88,19,30,0.06)]">
+        <div class="grid grid-cols-4 h-16">
+            <button onclick="switchTab('active')" data-tab="active" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                <span>الحالية</span>
+            </button>
+            <button onclick="switchTab('completed')" data-tab="completed" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>المنتهية</span>
+            </button>
+            <button onclick="switchTab('calculator')" data-tab="calculator" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                <span>التسعير</span>
+            </button>
+            <button onclick="switchTab('settings')" data-tab="settings" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>الحسابات</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ================= نافذة إضافة / تعديل طلب ================= -->
+    <div id="orderModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl animate-fade-in overflow-hidden">
+            <div class="px-5 py-4 border-b border-cream-border flex items-center justify-between bg-cream-soft">
+                <h3 id="orderModalTitle" class="text-base font-extrabold text-burgundy">إضافة طلب جديد</h3>
+                <button onclick="closeOrderModal()" class="w-8 h-8 rounded-full bg-white text-gray-500 hover:text-burgundy flex items-center justify-center border border-cream-border">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="orderForm" onsubmit="saveOrder(event)" class="p-5 overflow-y-auto space-y-4">
+                <input type="hidden" id="orderId">
+
+                <!-- الزبون والهاتف -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">اسم الزبون <span class="text-rose-600">*</span></label>
+                        <input type="text" id="orderCustomer" required placeholder="مثال: لين الأحمد" class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف / واتساب</label>
+                        <input type="tel" id="orderPhone" placeholder="مثال: 09XXXXXXXX" class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    </div>
+                </div>
+
+                <!-- المناسبة ونوع المنتج مع خيار "أخرى" -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-gray-700">المناسبة</label>
+                        <select id="orderOccasionSelect" onchange="toggleCustomField('orderOccasionSelect', 'orderOccasionCustom')" class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                            <option value="خطوبة">خطوبة</option>
+                            <option value="زواج">زواج</option>
+                            <option value="تخرج">تخرج</option>
+                            <option value="مولود جديد">مولود جديد</option>
+                            <option value="عيد ميلاد">عيد ميلاد</option>
+                            <option value="ذكرى زواج">ذكرى زواج</option>
+                            <option value="هدية عامة">هدية عامة</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+                        <input type="text" id="orderOccasionCustom" placeholder="اكتب المناسبة..." class="hidden w-full bg-white border border-burgundy/40 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-gray-700">نوع المنتج</label>
+                        <select id="orderProductSelect" onchange="toggleCustomField('orderProductSelect', 'orderProductCustom')" class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                            <option value="خشب قص ليزر">خشب قص ليزر</option>
+                            <option value="بليكسي / أكريليك">بليكسي / أكريليك</option>
+                            <option value="برواز A4">برواز A4</option>
+                            <option value="فينيل مخصص">فينيل مخصص</option>
+                            <option value="بوكس هدية متكامل">بوكس هدية متكامل</option>
+                            <option value="ستاند اسم">ستاند اسم</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+                        <input type="text" id="orderProductCustom" placeholder="اكتب نوع المنتج..." class="hidden w-full bg-white border border-burgundy/40 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    </div>
+                </div>
+
+                <!-- تاريخ الاستلام وتاريخ التسليم -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">تاريخ الاستلام</label>
+                        <input type="date" id="orderReceivedDate" required class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">تاريخ التسليم</label>
+                        <input type="date" id="orderDeliveryDate" required class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                    </div>
+                </div>
+
+                <!-- تفاصيل التخصيص -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">تفاصيل التخصيص (الأسماء، العبارات، الألوان، الملاحظات)</label>
+                    <textarea id="orderDetails" rows="3" placeholder="اكتب التفاصيل المطلوبة بدقة..." class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/25"></textarea>
+                </div>
+
+                <!-- التسعير بالعملتين -->
+                <div class="space-y-3">
+                    <!-- الليرة السورية -->
+                    <div class="bg-cream-soft border border-cream-border rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-burgundy">التسعير بالليرة السورية (ل.س)</span>
+                            <span class="text-xs font-bold text-amber-800">المتبقي: <span id="modalRemSYP">0 ل.س</span></span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-1">السعر (ل.س)</label>
+                                <input type="number" id="orderPriceSYP" oninput="updateOrderModalRem()" min="0" placeholder="0" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-1">العربون / المدفوع (ل.س)</label>
+                                <input type="number" id="orderPaidSYP" oninput="updateOrderModalRem()" min="0" placeholder="0" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- الدولار -->
+                    <div class="bg-gold-light/60 border border-gold/30 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-burgundy">التسعير بالدولار ($)</span>
+                            <span class="text-xs font-bold text-amber-800">المتبقي: <span id="modalRemUSD">$0.00</span></span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-1">السعر ($)</label>
+                                <input type="number" id="orderPriceUSD" oninput="updateOrderModalRem()" min="0" step="any" placeholder="0" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-1">العربون / المدفوع ($)</label>
+                                <input type="number" id="orderPaidUSD" oninput="updateOrderModalRem()" min="0" step="any" placeholder="0" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- حالة الطلب -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">حالة الطلب</label>
+                    <select id="orderStatus" class="w-full bg-cream-soft border border-cream-border rounded-xl px-3.5 py-2.5 text-sm font-bold text-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy/25">
+                        <option value="بانتظار التصميم">بانتظار التصميم</option>
+                        <option value="قيد القص والتنفيذ">قيد القص والتنفيذ</option>
+                        <option value="جاهز للتسليم">جاهز للتسليم</option>
+                        <option value="منتهي / تم التسليم">منتهي / تم التسليم</option>
+                    </select>
+                </div>
+
+                <!-- أزرار الحفظ -->
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="submit" class="flex-1 bg-burgundy hover:bg-burgundy-dark active:scale-95 transition text-white font-bold py-3 rounded-xl shadow-md text-sm">حفظ الطلب</button>
+                    <button type="button" onclick="closeOrderModal()" class="px-5 py-3 rounded-xl bg-cream hover:bg-cream-border/60 text-burgundy font-bold text-sm transition">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= نافذة معاينة وتصدير فاتورة PDF ================= -->
+    <div id="pdfModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-cream w-full max-w-2xl rounded-3xl max-h-[94vh] flex flex-col shadow-2xl animate-fade-in overflow-hidden">
+            <!-- شريط أدوات نافذة PDF -->
+            <div class="px-5 py-3.5 bg-white border-b border-cream-border flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold text-burgundy">معاينة بطاقة / فاتورة الطلب (PDF)</h3>
+                <div class="flex items-center gap-2">
+                    <button onclick="downloadOrderPDF()" class="bg-burgundy hover:bg-burgundy-dark active:scale-95 transition text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>تحميل ملف PDF</span>
+                    </button>
+                    <button onclick="window.print()" class="bg-gold hover:bg-amber-700 active:scale-95 transition text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm">طباعة / حفظ PDF</button>
+                    <button onclick="closePdfModal()" class="w-8 h-8 rounded-full bg-cream text-burgundy hover:bg-cream-border/60 flex items-center justify-center font-bold">✕</button>
+                </div>
+            </div>
+
+            <!-- جسم الفاتورة القابل للتصدير -->
+            <div class="p-4 sm:p-6 overflow-y-auto flex-1">
+                <div id="pdfInvoiceContent" class="bg-white rounded-2xl border-2 border-burgundy/20 p-6 sm:p-8 space-y-6 text-right" dir="rtl">
+                    <!-- يتم تعبئة الفاتورة برمجياً -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= نافذة تأكيد الحذف المخصصة ================= -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-fade-in text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-burgundy-soft text-burgundy flex items-center justify-center mx-auto">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </div>
+            <div>
+                <h3 class="text-base font-extrabold text-burgundy mb-1">تأكيد الإجراء</h3>
+                <p id="confirmMessage" class="text-xs text-gray-500"></p>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button id="confirmActionBtn" class="flex-1 bg-rose-700 hover:bg-rose-800 text-white font-bold py-2.5 rounded-xl text-sm transition">نعم، متأكد</button>
+                <button onclick="closeConfirmModal()" class="flex-1 bg-cream hover:bg-cream-border/60 text-burgundy font-bold py-2.5 rounded-xl text-sm transition">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= حاوية الإشعارات (Toast) ================= -->
+    <div id="toastContainer" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
+
+    <!-- ================= البرمجة والمنطق (JavaScript) ================= -->
+    <script>
+        // ================= ثوابت التخزين والخيارات =================
+        const STORAGE_KEYS = {
+            ORDERS: 'shaghaf_v2_orders',
+            EXPENSES: 'shaghaf_v2_expenses',
+            EXCHANGE_RATE: 'shaghaf_v2_exchange_rate',
+            CUSTOM_LOGO: 'shaghaf_v2_custom_logo',
+            SAMPLE_DISMISSED: 'shaghaf_v2_sample_dismissed'
+        };
+
+        const OCCASION_PRESETS = ['خطوبة', 'زواج', 'تخرج', 'مولود جديد', 'عيد ميلاد', 'ذكرى زواج', 'هدية عامة'];
+        const PRODUCT_PRESETS = ['خشب قص ليزر', 'بليكسي / أكريليك', 'برواز A4', 'فينيل مخصص', 'بوكس هدية متكامل', 'ستاند اسم'];
+
+        const ACTIVE_STATUSES = ['الكل', 'بانتظار التصميم', 'قيد القص والتنفيذ', 'جاهز للتسليم'];
+        const COMPLETED_STATUS = 'منتهي / تم التسليم';
+
+        const STATUS_BADGES = {
+            'بانتظار التصميم': 'bg-amber-100 text-amber-800 border-amber-200',
+            'قيد القص والتنفيذ': 'bg-blue-100 text-blue-800 border-blue-200',
+            'جاهز للتسليم': 'bg-teal-100 text-teal-800 border-teal-200',
+            'منتهي / تم التسليم': 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        };
+
+        // الشعار الافتراضي SVG المستوحى من هوية شَغَاف
+        const DEFAULT_LOGO_SVG = `
+            <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="120" fill="#F4EFE6"/>
+                <circle cx="60" cy="60" r="54" fill="none" stroke="#58131E" stroke-width="3.5"/>
+                <circle cx="60" cy="60" r="48" fill="none" stroke="#58131E" stroke-width="1" stroke-dasharray="3 2"/>
+                <path d="M32 24 C45 14, 75 14, 88 24 C75 20, 68 28, 60 22 C52 28, 45 20, 32 24 Z" fill="#58131E"/>
+                <path d="M32 96 C45 106, 75 106, 88 96 C75 100, 68 92, 60 98 C52 92, 45 100, 32 96 Z" fill="#58131E"/>
+                <text x="60" y="70" text-anchor="middle" fill="#58131E" font-family="Cairo, sans-serif" font-weight="800" font-size="30">شَغَاف</text>
+            </svg>
+        `;
+
+        let state = {
+            activeTab: 'active',
+            activeStatusFilter: 'الكل',
+            calcCurrency: 'SYP',
+            exchangeRate: 15000,
+            customLogo: null,
+            orders: [],
+            expenses: []
+        };
+
+        let currentPdfOrder = null;
+        let pendingConfirmCallback = null;
+
+        // ================= دوال مساعدة =================
+        function formatSYP(val) {
+            return (Math.round(Number(val) || 0)).toLocaleString('en-US') + ' ل.س';
+        }
+
+        function formatUSD(val) {
+            const num = Number(val) || 0;
+            return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function getTodayStr() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        function addDaysStr(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            const offset = d.getTimezoneOffset() * 60000;
+            return new Date(d - offset).toISOString().split('T')[0];
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-700' : 'bg-burgundy';
+            toast.className = `${bg} text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl text-center animate-fade-in pointer-events-auto`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // ================= إدارة الشعار (Logo) =================
+        function renderLogoEverywhere() {
+            const html = state.customLogo
+                ? `<img src="${state.customLogo}" alt="شعار شَغَاف" class="w-full h-full object-cover">`
+                : DEFAULT_LOGO_SVG;
+
+            const headerEl = document.getElementById('headerLogoContainer');
+            const settingsEl = document.getElementById('settingsLogoPreview');
+            if (headerEl) headerEl.innerHTML = html;
+            if (settingsEl) settingsEl.innerHTML = html;
+        }
+
+        function triggerLogoUpload() {
+            document.getElementById('globalLogoInput').click();
+        }
+
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    state.customLogo = e.target.result;
+                    localStorage.setItem(STORAGE_KEYS.CUSTOM_LOGO, state.customLogo);
+                    renderLogoEverywhere();
+                    showToast('تم حفظ شعار شَغَاف بنجاح');
+                } catch (err) {
+                    showToast('حجم الصورة كبير جداً، يرجى اختيار صورة أصغر', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetLogo() {
+            state.customLogo = null;
+            localStorage.removeItem(STORAGE_KEYS.CUSTOM_LOGO);
+            renderLogoEverywhere();
+            showToast('تمت استعادة الشعار الافتراضي');
+        }
+
+        // ================= تحميل وحفظ البيانات =================
+        function loadData() {
+            try {
+                state.customLogo = localStorage.getItem(STORAGE_KEYS.CUSTOM_LOGO) || null;
+                const savedRate = Number(localStorage.getItem(STORAGE_KEYS.EXCHANGE_RATE));
+                state.exchangeRate = savedRate > 0 ? savedRate : 15000;
+                document.getElementById('exchangeRateInput').value = state.exchangeRate;
+
+                const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+                const savedExpenses = localStorage.getItem(STORAGE_KEYS.EXPENSES);
+
+                if (savedOrders !== null) {
+                    state.orders = JSON.parse(savedOrders);
+                } else {
+                    // طلبان تجريبيان (واحد حالي وواحد منتهي)
+                    state.orders = [
+                        {
+                            id: 'SH-1001',
+                            isSample: true,
+                            customer: 'سارة الأحمد',
+                            phone: '0933123456',
+                            occasion: 'خطوبة',
+                            productType: 'برواز A4',
+                            receivedDate: getTodayStr(),
+                            deliveryDate: addDaysStr(2),
+                            details: 'برواز خطوبة باسم سارة وطارق مع تاريخ المناسبة، خلفية كريمية وكتابة ذهبية مع ورد مجفف.',
+                            priceSYP: 180000,
+                            paidSYP: 80000,
+                            priceUSD: 0,
+                            paidUSD: 0,
+                            status: 'قيد القص والتنفيذ'
+                        },
+                        {
+                            id: 'SH-1002',
+                            isSample: true,
+                            customer: 'عمر الحسن',
+                            phone: '0944654321',
+                            occasion: 'تخرج',
+                            productType: 'بليكسي / أكريليك',
+                            receivedDate: addDaysStr(-4),
+                            deliveryDate: addDaysStr(-1),
+                            details: 'ستاند تخرج بليكسي شفاف مع قاعدة خشب ليزر باسم المهندس عمر الحسن - دفعة 2026.',
+                            priceSYP: 0,
+                            paidSYP: 0,
+                            priceUSD: 15,
+                            paidUSD: 15,
+                            status: COMPLETED_STATUS
+                        }
+                    ];
+                    saveOrders();
+                    if (!localStorage.getItem(STORAGE_KEYS.SAMPLE_DISMISSED)) {
+                        document.getElementById('sampleDataBanner').classList.remove('hidden');
+                    }
+                }
+
+                state.expenses = savedExpenses ? JSON.parse(savedExpenses) : [];
+            } catch (err) {
+                console.error(err);
+                state.orders = [];
+                state.expenses = [];
+            }
+        }
+
+        function saveOrders() {
+            localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(state.orders));
+        }
+
+        function saveExpenses() {
+            localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(state.expenses));
+        }
+
+        function clearSampleData() {
+            state.orders = state.orders.filter(o => !o.isSample);
+            saveOrders();
+            dismissSampleBanner();
+            renderAll();
+            showToast('تم مسح البيانات التجريبية');
+        }
+
+        function dismissSampleBanner() {
+            document.getElementById('sampleDataBanner').classList.add('hidden');
+            localStorage.setItem(STORAGE_KEYS.SAMPLE_DISMISSED, '1');
+        }
+
+        // ================= التنقل بين التبويبات =================
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+            const target = document.getElementById('tab-' + tabName);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.classList.toggle('text-burgundy', active);
+                btn.classList.toggle('text-gray-400', !active);
+            });
+
+            document.querySelectorAll('.desktop-nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.classList.toggle('text-burgundy', active);
+                btn.classList.toggle('border-burgundy', active);
+                btn.classList.toggle('text-gray-500', !active);
+                btn.classList.toggle('border-transparent', !active);
+            });
+
+            if (tabName === 'active') renderActiveOrders();
+            if (tabName === 'completed') renderCompletedOrders();
+            if (tabName === 'settings') renderFinances();
+        }
+
+        // ================= بناء بطاقة الطلب (مشتركة للحالية والمنتهية) =================
+        function buildWhatsAppUrl(order) {
+            if (!order.phone) return null;
+            let phone = order.phone.replace(/[^\d+]/g, '');
+            if (phone.startsWith('09')) phone = '963' + phone.substring(1);
+            else if (phone.startsWith('+')) phone = phone.substring(1);
+
+            const remSYP = Math.max(0, (Number(order.priceSYP) || 0) - (Number(order.paidSYP) || 0));
+            const remUSD = Math.max(0, (Number(order.priceUSD) || 0) - (Number(order.paidUSD) || 0));
+            let remParts = [];
+            if (remSYP > 0) remParts.push(formatSYP(remSYP));
+            if (remUSD > 0) remParts.push(formatUSD(remUSD));
+
+            let msg = `مرحباً ${order.customer}، نتابع معك بخصوص طلبك من شَغَاف (${order.productType} - ${order.occasion}).\nحالة الطلب الحالية: ${order.status}.`;
+            if (remParts.length > 0) {
+                msg += `\nالمبلغ المتبقي: ${remParts.join(' + ')}.`;
+            }
+            msg += `\nشَغَاف — هدية تلامس شَغَاف القلب.`;
+
+            return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+        }
+
+        function createOrderCardHtml(order, isCompletedView = false) {
+            const priceSYP = Number(order.priceSYP) || 0;
+            const paidSYP = Number(order.paidSYP) || 0;
+            const remSYP = Math.max(0, priceSYP - paidSYP);
+
+            const priceUSD = Number(order.priceUSD) || 0;
+            const paidUSD = Number(order.paidUSD) || 0;
+            const remUSD = Math.max(0, priceUSD - paidUSD);
+
+            const today = getTodayStr();
+            let deliveryHtml = `<span class="font-bold text-gray-700">${escapeHtml(order.deliveryDate || '-')}</span>`;
+            if (!isCompletedView && order.deliveryDate) {
+                if (order.deliveryDate < today) {
+                    deliveryHtml = `<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded-lg font-extrabold">متأخر (${order.deliveryDate})</span>`;
+                } else if (order.deliveryDate === today) {
+                    deliveryHtml = `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-lg font-extrabold">التسليم اليوم</span>`;
+                }
+            }
+
+            const statusClass = STATUS_BADGES[order.status] || 'bg-gray-100 text-gray-700';
+            const waUrl = buildWhatsAppUrl(order);
+
+            return `
+                <div class="bg-white rounded-2xl p-4 border border-cream-border shadow-card flex flex-col justify-between gap-3.5 hover:border-burgundy/40 transition">
+                    <div class="space-y-2.5">
+                        <!-- الرأس -->
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-base font-extrabold text-burgundy">${escapeHtml(order.customer)}</h3>
+                                    <span class="text-[10px] font-bold text-gold bg-gold-light px-2 py-0.5 rounded-md">#${escapeHtml(order.id)}</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    <span class="text-[11px] font-bold bg-burgundy-soft text-burgundy px-2 py-0.5 rounded-lg">${escapeHtml(order.occasion)}</span>
+                                    <span class="text-[11px] font-semibold bg-cream text-gray-700 px-2 py-0.5 rounded-lg border border-cream-border">${escapeHtml(order.productType)}</span>
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-xl border shrink-0 ${statusClass}">${escapeHtml(order.status)}</span>
+                        </div>
+
+                        <!-- التفاصيل -->
+                        ${order.details ? `<p class="text-xs text-gray-600 bg-cream-soft rounded-xl p-2.5 leading-relaxed border border-cream-border/60">${escapeHtml(order.details)}</p>` : ''}
+
+                        <!-- التواريخ -->
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
+                            <span>الاستلام: <strong class="text-gray-700">${escapeHtml(order.receivedDate || '-')}</strong></span>
+                            <span>التسليم: ${deliveryHtml}</span>
+                        </div>
+
+                        <!-- الملخص المالي بالعملتين -->
+                        <div class="space-y-1.5">
+                            ${(priceSYP > 0 || paidSYP > 0) ? `
+                                <div class="grid grid-cols-3 gap-2 bg-cream-soft rounded-xl p-2 text-[11px] border border-cream-border/60">
+                                    <div><span class="block text-gray-400">السعر (ل.س)</span><strong class="text-gray-800">${formatSYP(priceSYP)}</strong></div>
+                                    <div><span class="block text-gray-400">المدفوع</span><strong class="text-emerald-700">${formatSYP(paidSYP)}</strong></div>
+                                    <div><span class="block text-gray-400">المتبقي</span><strong class="${remSYP > 0 ? 'text-amber-700' : 'text-emerald-700'}">${formatSYP(remSYP)}</strong></div>
+                                </div>
+                            ` : ''}
+                            ${(priceUSD > 0 || paidUSD > 0) ? `
+                                <div class="grid grid-cols-3 gap-2 bg-gold-light/60 rounded-xl p-2 text-[11px] border border-gold/25">
+                                    <div><span class="block text-gray-500">السعر ($)</span><strong class="text-gray-800">${formatUSD(priceUSD)}</strong></div>
+                                    <div><span class="block text-gray-500">المدفوع</span><strong class="text-emerald-700">${formatUSD(paidUSD)}</strong></div>
+                                    <div><span class="block text-gray-500">المتبقي</span><strong class="${remUSD > 0 ? 'text-amber-700' : 'text-emerald-700'}">${formatUSD(remUSD)}</strong></div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <!-- شريط الأزرار -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-cream-border/60">
+                        ${!isCompletedView ? `
+                            <select onchange="quickChangeStatus('${order.id}', this.value)" class="bg-cream-soft border border-cream-border rounded-xl px-2.5 py-1.5 text-xs font-bold text-burgundy focus:outline-none">
+                                <option value="بانتظار التصميم" ${order.status === 'بانتظار التصميم' ? 'selected' : ''}>بانتظار التصميم</option>
+                                <option value="قيد القص والتنفيذ" ${order.status === 'قيد القص والتنفيذ' ? 'selected' : ''}>قيد القص والتنفيذ</option>
+                                <option value="جاهز للتسليم" ${order.status === 'جاهز للتسليم' ? 'selected' : ''}>جاهز للتسليم</option>
+                                <option value="${COMPLETED_STATUS}">${COMPLETED_STATUS}</option>
+                            </select>
+                        ` : `
+                            <button onclick="restoreOrderToActive('${order.id}')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">إعادة للطلبات الحالية</button>
+                        `}
+
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button onclick="openPdfModal('${order.id}')" class="px-2.5 py-1.5 rounded-xl bg-burgundy text-white hover:bg-burgundy-dark text-xs font-bold transition flex items-center gap-1">
+                                <span>تصدير PDF</span>
+                            </button>
+                            ${(!isCompletedView && waUrl) ? `
+                                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition">واتساب</a>
+                            ` : ''}
+                            <button onclick="openOrderModal('${order.id}')" class="px-2.5 py-1.5 rounded-xl bg-cream hover:bg-cream-border/60 text-burgundy text-xs font-bold transition">تعديل</button>
+                            <button onclick="confirmDeleteOrder('${order.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">حذف</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ================= التبويب 1: الطلبات الحالية =================
+        function renderActiveOrders() {
+            const activeOrders = state.orders.filter(o => o.status !== COMPLETED_STATUS);
+
+            // تحديث العدادات
+            document.getElementById('countPending').textContent = activeOrders.filter(o => o.status === 'بانتظار التصميم').length;
+            document.getElementById('countProduction').textContent = activeOrders.filter(o => o.status === 'قيد القص والتنفيذ').length;
+            document.getElementById('countReady').textContent = activeOrders.filter(o => o.status === 'جاهز للتسليم').length;
+
+            // فلاتر الحالة
+            const pills = document.getElementById('activeFilterPills');
+            pills.innerHTML = ACTIVE_STATUSES.map(st => {
+                const selected = state.activeStatusFilter === st;
+                const count = st === 'الكل' ? activeOrders.length : activeOrders.filter(o => o.status === st).length;
+                return `
+                    <button onclick="setActiveFilter('${st}')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${selected ? 'bg-burgundy text-white border-burgundy shadow-sm' : 'bg-white text-gray-600 border-cream-border hover:border-burgundy/40'}">
+                        <span>${st}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] ${selected ? 'bg-white/20 text-white' : 'bg-cream text-burgundy'}">${count}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const q = (document.getElementById('searchActiveInput').value || '').trim().toLowerCase();
+            const filtered = activeOrders.filter(o => {
+                const matchStatus = state.activeStatusFilter === 'الكل' || o.status === state.activeStatusFilter;
+                const matchQuery = !q ||
+                    (o.customer || '').toLowerCase().includes(q) ||
+                    (o.phone || '').toLowerCase().includes(q) ||
+                    (o.productType || '').toLowerCase().includes(q) ||
+                    (o.occasion || '').toLowerCase().includes(q) ||
+                    (o.details || '').toLowerCase().includes(q);
+                return matchStatus && matchQuery;
+            });
+
+            const container = document.getElementById('activeOrdersList');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-cream-border shadow-card space-y-2">
+                        <p class="text-sm font-extrabold text-burgundy">لا توجد طلبات حالية مطابقة</p>
+                        <p class="text-xs text-gray-500">اضغط على "طلب جديد" لإضافة طلب جديد لمتجر شَغَاف.</p>
+                    </div>
+                `;
+                return;
+            }
+            container.innerHTML = filtered.map(o => createOrderCardHtml(o, false)).join('');
+        }
+
+        function setActiveFilter(status) {
+            state.activeStatusFilter = status;
+            renderActiveOrders();
+        }
+
+        // ================= التبويب 2: الطلبات المنتهية =================
+        function renderCompletedOrders() {
+            const completed = state.orders.filter(o => o.status === COMPLETED_STATUS);
+            document.getElementById('completedTotalCount').textContent = completed.length;
+
+            const q = (document.getElementById('searchCompletedInput').value || '').trim().toLowerCase();
+            const month = document.getElementById('completedMonthFilter').value;
+
+            const filtered = completed.filter(o => {
+                const matchQuery = !q ||
+                    (o.customer || '').toLowerCase().includes(q) ||
+                    (o.occasion || '').toLowerCase().includes(q) ||
+                    (o.productType || '').toLowerCase().includes(q) ||
+                    (o.details || '').toLowerCase().includes(q);
+                const matchMonth = !month || (o.deliveryDate && o.deliveryDate.startsWith(month)) || (o.receivedDate && o.receivedDate.startsWith(month));
+                return matchQuery && matchMonth;
+            });
+
+            const container = document.getElementById('completedOrdersList');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-cream-border shadow-card space-y-2">
+                        <p class="text-sm font-extrabold text-burgundy">لا توجد طلبات منتهية مطابقة</p>
+                        <p class="text-xs text-gray-500">عند تغيير حالة أي طلب إلى "منتهي / تم التسليم" سينتقل إلى هنا تلقائياً.</p>
+                    </div>
+                `;
+                return;
+            }
+            container.innerHTML = filtered.map(o => createOrderCardHtml(o, true)).join('');
+        }
+
+        function clearCompletedMonth() {
+            document.getElementById('completedMonthFilter').value = '';
+            renderCompletedOrders();
+        }
+
+        function quickChangeStatus(orderId, newStatus) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (!order) return;
+            order.status = newStatus;
+            saveOrders();
+            renderAll();
+            if (newStatus === COMPLETED_STATUS) {
+                showToast('تم نقل الطلب إلى شريحة الطلبات المنتهية');
+            } else {
+                showToast(`تم تحديث الحالة إلى: ${newStatus}`);
+            }
+        }
+
+        function restoreOrderToActive(orderId) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (!order) return;
+            order.status = 'جاهز للتسليم';
+            saveOrders();
+            renderAll();
+            showToast('تمت إعادة الطلب إلى الطلبات الحالية');
+        }
+
+        // ================= نافذة إضافة / تعديل الطلب =================
+        function toggleCustomField(selectId, inputId) {
+            const sel = document.getElementById(selectId);
+            const inp = document.getElementById(inputId);
+            if (sel.value === 'أخرى') {
+                inp.classList.remove('hidden');
+                inp.required = true;
+                inp.focus();
+            } else {
+                inp.classList.add('hidden');
+                inp.required = false;
+                inp.value = '';
+            }
+        }
+
+        function openOrderModal(orderId = null, prefill = null) {
+            document.getElementById('orderForm').reset();
+            document.getElementById('orderOccasionCustom').classList.add('hidden');
+            document.getElementById('orderOccasionCustom').required = false;
+            document.getElementById('orderProductCustom').classList.add('hidden');
+            document.getElementById('orderProductCustom').required = false;
+
+            if (orderId) {
+                const o = state.orders.find(x => x.id === orderId);
+                if (!o) return;
+                document.getElementById('orderModalTitle').textContent = 'تعديل تفاصيل الطلب';
+                document.getElementById('orderId').value = o.id;
+                document.getElementById('orderCustomer').value = o.customer || '';
+                document.getElementById('orderPhone').value = o.phone || '';
+
+                if (OCCASION_PRESETS.includes(o.occasion)) {
+                    document.getElementById('orderOccasionSelect').value = o.occasion;
+                } else {
+                    document.getElementById('orderOccasionSelect').value = 'أخرى';
+                    toggleCustomField('orderOccasionSelect', 'orderOccasionCustom');
+                    document.getElementById('orderOccasionCustom').value = o.occasion || '';
+                }
+
+                if (PRODUCT_PRESETS.includes(o.productType)) {
+                    document.getElementById('orderProductSelect').value = o.productType;
+                } else {
+                    document.getElementById('orderProductSelect').value = 'أخرى';
+                    toggleCustomField('orderProductSelect', 'orderProductCustom');
+                    document.getElementById('orderProductCustom').value = o.productType || '';
+                }
+
+                document.getElementById('orderReceivedDate').value = o.receivedDate || getTodayStr();
+                document.getElementById('orderDeliveryDate').value = o.deliveryDate || getTodayStr();
+                document.getElementById('orderDetails').value = o.details || '';
+                document.getElementById('orderPriceSYP').value = o.priceSYP || '';
+                document.getElementById('orderPaidSYP').value = o.paidSYP || '';
+                document.getElementById('orderPriceUSD').value = o.priceUSD || '';
+                document.getElementById('orderPaidUSD').value = o.paidUSD || '';
+                document.getElementById('orderStatus').value = o.status || 'بانتظار التصميم';
+            } else {
+                document.getElementById('orderModalTitle').textContent = 'إضافة طلب جديد';
+                document.getElementById('orderId').value = '';
+                document.getElementById('orderReceivedDate').value = getTodayStr();
+                document.getElementById('orderDeliveryDate').value = addDaysStr(2);
+                if (prefill) {
+                    if (prefill.priceSYP) document.getElementById('orderPriceSYP').value = Math.round(prefill.priceSYP);
+                    if (prefill.priceUSD) document.getElementById('orderPriceUSD').value = Number(prefill.priceUSD).toFixed(2);
+                }
+            }
+
+            updateOrderModalRem();
+            document.getElementById('orderModal').classList.remove('hidden');
+        }
+
+        function closeOrderModal() {
+            document.getElementById('orderModal').classList.add('hidden');
+        }
+
+        function updateOrderModalRem() {
+            const pSYP = Number(document.getElementById('orderPriceSYP').value) || 0;
+            const dSYP = Number(document.getElementById('orderPaidSYP').value) || 0;
+            const pUSD = Number(document.getElementById('orderPriceUSD').value) || 0;
+            const dUSD = Number(document.getElementById('orderPaidUSD').value) || 0;
+
+            document.getElementById('modalRemSYP').textContent = formatSYP(Math.max(0, pSYP - dSYP));
+            document.getElementById('modalRemUSD').textContent = formatUSD(Math.max(0, pUSD - dUSD));
+        }
+
+        function saveOrder(event) {
+            event.preventDefault();
+            const id = document.getElementById('orderId').value;
+            const occSel = document.getElementById('orderOccasionSelect').value;
+            const prodSel = document.getElementById('orderProductSelect').value;
+
+            const occasion = occSel === 'أخرى' ? document.getElementById('orderOccasionCustom').value.trim() : occSel;
+            const productType = prodSel === 'أخرى' ? document.getElementById('orderProductCustom').value.trim() : prodSel;
+
+            const orderObj = {
+                id: id || ('SH-' + String(Date.now()).slice(-4)),
+                customer: document.getElementById('orderCustomer').value.trim(),
+                phone: document.getElementById('orderPhone').value.trim(),
+                occasion: occasion || 'هدية عامة',
+                productType: productType || 'هدية مخصصة',
+                receivedDate: document.getElementById('orderReceivedDate').value,
+                deliveryDate: document.getElementById('orderDeliveryDate').value,
+                details: document.getElementById('orderDetails').value.trim(),
+                priceSYP: Number(document.getElementById('orderPriceSYP').value) || 0,
+                paidSYP: Number(document.getElementById('orderPaidSYP').value) || 0,
+                priceUSD: Number(document.getElementById('orderPriceUSD').value) || 0,
+                paidUSD: Number(document.getElementById('orderPaidUSD').value) || 0,
+                status: document.getElementById('orderStatus').value
+            };
+
+            if (id) {
+                const idx = state.orders.findIndex(o => o.id === id);
+                if (idx !== -1) state.orders[idx] = orderObj;
+                showToast('تم تعديل الطلب بنجاح');
+            } else {
+                state.orders.unshift(orderObj);
+                showToast('تمت إضافة الطلب الجديد بنجاح');
+            }
+
+            saveOrders();
+            closeOrderModal();
+            renderAll();
+        }
+
+        function confirmDeleteOrder(orderId) {
+            openConfirmModal('هل أنت متأكد من حذف هذا الطلب نهائياً؟', () => {
+                state.orders = state.orders.filter(o => o.id !== orderId);
+                saveOrders();
+                renderAll();
+                showToast('تم حذف الطلب');
+            });
+        }
+
+        // ================= تصدير فاتورة PDF لكل طلب =================
+        function openPdfModal(orderId) {
+            const o = state.orders.find(x => x.id === orderId);
+            if (!o) return;
+            currentPdfOrder = o;
+
+            const logoHtml = state.customLogo
+                ? `<img src="${state.customLogo}" alt="شعار شَغَاف" class="w-16 h-16 rounded-full object-cover border-2 border-burgundy/30">`
+                : `<div class="w-16 h-16 rounded-full overflow-hidden border-2 border-burgundy/30">${DEFAULT_LOGO_SVG}</div>`;
+
+            const pSYP = Number(o.priceSYP) || 0;
+            const dSYP = Number(o.paidSYP) || 0;
+            const rSYP = Math.max(0, pSYP - dSYP);
+
+            const pUSD = Number(o.priceUSD) || 0;
+            const dUSD = Number(o.paidUSD) || 0;
+            const rUSD = Math.max(0, pUSD - dUSD);
+
+            let financialRows = '';
+            if (pSYP > 0 || dSYP > 0) {
+                financialRows += `
+                    <tr class="border-b border-cream-border">
+                        <td class="py-2.5 px-3 font-bold text-burgundy">الليرة السورية (ل.س)</td>
+                        <td class="py-2.5 px-3 font-bold">${formatSYP(pSYP)}</td>
+                        <td class="py-2.5 px-3 font-bold text-emerald-700">${formatSYP(dSYP)}</td>
+                        <td class="py-2.5 px-3 font-extrabold text-amber-800">${formatSYP(rSYP)}</td>
+                    </tr>
+                `;
+            }
+            if (pUSD > 0 || dUSD > 0) {
+                financialRows += `
+                    <tr class="border-b border-cream-border">
+                        <td class="py-2.5 px-3 font-bold text-burgundy">الدولار ($)</td>
+                        <td class="py-2.5 px-3 font-bold">${formatUSD(pUSD)}</td>
+                        <td class="py-2.5 px-3 font-bold text-emerald-700">${formatUSD(dUSD)}</td>
+                        <td class="py-2.5 px-3 font-extrabold text-amber-800">${formatUSD(rUSD)}</td>
+                    </tr>
+                `;
+            }
+            if (!financialRows) {
+                financialRows = `<tr><td colspan="4" class="py-3 text-center text-gray-400 text-xs">لم يتم تحديد تسعير لهذا الطلب</td></tr>`;
+            }
+
+            document.getElementById('pdfInvoiceContent').innerHTML = `
+                <!-- رأس الفاتورة -->
+                <div class="flex items-center justify-between border-b-2 border-burgundy pb-4">
+                    <div class="flex items-center gap-3.5">
+                        ${logoHtml}
+                        <div>
+                            <h2 class="text-2xl font-extrabold text-burgundy">شَغَاف</h2>
+                            <p class="text-xs font-bold text-gold">هدية تلامس شَغَاف القلب</p>
+                        </div>
+                    </div>
+                    <div class="text-left">
+                        <span class="inline-block bg-burgundy text-white text-xs font-extrabold px-3 py-1 rounded-lg">بطاقة طلب #${escapeHtml(o.id)}</span>
+                        <p class="text-[11px] text-gray-500 mt-1">الحالة: <strong class="text-burgundy">${escapeHtml(o.status)}</strong></p>
+                    </div>
+                </div>
+
+                <!-- معلومات الزبون والطلب -->
+                <div class="grid grid-cols-2 gap-3 bg-cream-soft p-4 rounded-xl border border-cream-border text-xs">
+                    <div><span class="text-gray-500">اسم الزبون:</span> <strong class="text-burgundy text-sm">${escapeHtml(o.customer)}</strong></div>
+                    <div><span class="text-gray-500">الهاتف:</span> <strong class="text-gray-800">${escapeHtml(o.phone || 'غير مسجل')}</strong></div>
+                    <div><span class="text-gray-500">المناسبة:</span> <strong class="text-gray-800">${escapeHtml(o.occasion)}</strong></div>
+                    <div><span class="text-gray-500">نوع المنتج:</span> <strong class="text-gray-800">${escapeHtml(o.productType)}</strong></div>
+                    <div><span class="text-gray-500">تاريخ الاستلام:</span> <strong class="text-gray-800">${escapeHtml(o.receivedDate || '-')}</strong></div>
+                    <div><span class="text-gray-500">تاريخ التسليم:</span> <strong class="text-burgundy">${escapeHtml(o.deliveryDate || '-')}</strong></div>
+                </div>
+
+                <!-- تفاصيل التخصيص -->
+                <div class="space-y-1.5">
+                    <h4 class="text-xs font-extrabold text-burgundy">تفاصيل التخصيص والملاحظات:</h4>
+                    <div class="bg-cream/50 border border-cream-border rounded-xl p-4 text-xs text-gray-700 leading-relaxed min-h-[60px]">
+                        ${escapeHtml(o.details || 'لا توجد ملاحظات إضافية.')}
+                    </div>
+                </div>
+
+                <!-- الجدول المالي -->
+                <div class="overflow-hidden rounded-xl border border-cream-border">
+                    <table class="w-full text-xs text-right">
+                        <thead class="bg-burgundy text-white">
+                            <tr>
+                                <th class="py-2.5 px-3">العملة</th>
+                                <th class="py-2.5 px-3">السعر الإجمالي</th>
+                                <th class="py-2.5 px-3">العربون / المدفوع</th>
+                                <th class="py-2.5 px-3">المبلغ المتبقي</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white">
+                            ${financialRows}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- تذييل الفاتورة -->
+                <div class="pt-4 border-t border-cream-border text-center space-y-1">
+                    <p class="text-xs font-extrabold text-burgundy">شكراً لثقتكم بـ شَغَاف</p>
+                    <p class="text-[10px] text-gold font-semibold">هدايا مخصصة بالخشب، البليكسي، الفينيل والبراويز</p>
+                </div>
+            `;
+
+            document.getElementById('pdfModal').classList.remove('hidden');
+        }
+
+        function closePdfModal() {
+            document.getElementById('pdfModal').classList.add('hidden');
+            currentPdfOrder = null;
+        }
+
+        function downloadOrderPDF() {
+            if (!currentPdfOrder) return;
+            const element = document.getElementById('pdfInvoiceContent');
+            const safeName = (currentPdfOrder.customer || 'زبون').replace(/\s+/g, '-');
+            const opt = {
+                margin: 10,
+                filename: `شغاف-طلب-${safeName}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            if (typeof html2pdf !== 'undefined') {
+                showToast('جاري تجهيز ملف PDF...');
+                html2pdf().set(opt).from(element).save();
+            } else {
+                showToast('تعذر تحميل مكتبة PDF، جاري فتح نافذة الطباعة...', 'error');
+                window.print();
+            }
+        }
+
+        // ================= التبويب 3: حاسبة التسعير بالعملتين =================
+        function setCalcCurrency(curr) {
+            state.calcCurrency = curr;
+            const btnSYP = document.getElementById('calcCurrSYP');
+            const btnUSD = document.getElementById('calcCurrUSD');
+            if (curr === 'SYP') {
+                btnSYP.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-burgundy text-white';
+                btnUSD.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-gray-600';
+            } else {
+                btnUSD.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-burgundy text-white';
+                btnSYP.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-gray-600';
+            }
+            calculatePrice();
+        }
+
+        function updateExchangeRate() {
+            const val = Number(document.getElementById('exchangeRateInput').value);
+            if (val > 0) {
+                state.exchangeRate = val;
+                localStorage.setItem(STORAGE_KEYS.EXCHANGE_RATE, String(val));
+                calculatePrice();
+            }
+        }
+
+        function setCalcMargin(pct) {
+            document.getElementById('calcMarginInput').value = pct;
+            calculatePrice();
+        }
+
+        function getCalcResults() {
+            const mat = Number(document.getElementById('calcMaterials').value) || 0;
+            const las = Number(document.getElementById('calcLaser').value) || 0;
+            const pkg = Number(document.getElementById('calcPackaging').value) || 0;
+            const ext = Number(document.getElementById('calcExtra').value) || 0;
+            const marginPct = Number(document.getElementById('calcMarginInput').value) || 0;
+            const rate = state.exchangeRate || 15000;
+
+            const baseCost = mat + las + pkg + ext;
+            const baseProfit = baseCost * (marginPct / 100);
+            const baseFinal = baseCost + baseProfit;
+
+            if (state.calcCurrency === 'SYP') {
+                return {
+                    costSYP: baseCost,
+                    costUSD: baseCost / rate,
+                    profitSYP: baseProfit,
+                    profitUSD: baseProfit / rate,
+                    finalSYP: baseFinal,
+                    finalUSD: baseFinal / rate,
+                    marginPct
+                };
+            } else {
+                return {
+                    costSYP: baseCost * rate,
+                    costUSD: baseCost,
+                    profitSYP: baseProfit * rate,
+                    profitUSD: baseProfit,
+                    finalSYP: baseFinal * rate,
+                    finalUSD: baseFinal,
+                    marginPct
+                };
+            }
+        }
+
+        function calculatePrice() {
+            const r = getCalcResults();
+            document.getElementById('calcMarginBadge').textContent = r.marginPct + '%';
+            document.getElementById('resCostSYP').textContent = formatSYP(r.costSYP);
+            document.getElementById('resCostUSD').textContent = formatUSD(r.costUSD);
+            document.getElementById('resProfitSYP').textContent = formatSYP(r.profitSYP);
+            document.getElementById('resProfitUSD').textContent = formatUSD(r.profitUSD);
+            document.getElementById('resFinalSYP').textContent = formatSYP(r.finalSYP);
+            document.getElementById('resFinalUSD').textContent = formatUSD(r.finalUSD);
+        }
+
+        function resetCalculator() {
+            document.querySelectorAll('.calc-field').forEach(i => i.value = '');
+            document.getElementById('calcMarginInput').value = 50;
+            calculatePrice();
+            showToast('تم تصفير الحاسبة');
+        }
+
+        function convertCalcToOrder() {
+            const r = getCalcResults();
+            switchTab('active');
+            if (state.calcCurrency === 'SYP') {
+                openOrderModal(null, { priceSYP: r.finalSYP });
+            } else {
+                openOrderModal(null, { priceUSD: r.finalUSD });
+            }
+        }
+
+        function copyQuoteText() {
+            const r = getCalcResults();
+            const text = `عرض سعر من شَغَاف:\nالسعر بالليرة السورية: ${formatSYP(r.finalSYP)}\nالسعر بالدولار: ${formatUSD(r.finalUSD)}\nشَغَاف — هدية تلامس شَغَاف القلب`;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ عرض السعر بنجاح');
+            } catch (err) {
+                showToast('تعذر النسخ التلقائي', 'error');
+            }
+            ta.remove();
+        }
+
+        // ================= التبويب 4: الحسابات والمصاريف =================
+        function renderFinances() {
+            const salesSYP = state.orders.reduce((s, o) => s + (Number(o.priceSYP) || 0), 0);
+            const colSYP = state.orders.reduce((s, o) => s + (Number(o.paidSYP) || 0), 0);
+            const remSYP = state.orders.reduce((s, o) => s + Math.max(0, (Number(o.priceSYP) || 0) - (Number(o.paidSYP) || 0)), 0);
+            const expSYP = state.expenses.filter(e => e.currency === 'SYP').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+            const salesUSD = state.orders.reduce((s, o) => s + (Number(o.priceUSD) || 0), 0);
+            const colUSD = state.orders.reduce((s, o) => s + (Number(o.paidUSD) || 0), 0);
+            const remUSD = state.orders.reduce((s, o) => s + Math.max(0, (Number(o.priceUSD) || 0) - (Number(o.paidUSD) || 0)), 0);
+            const expUSD = state.expenses.filter(e => e.currency === 'USD').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+            document.getElementById('finSalesSYP').textContent = formatSYP(salesSYP);
+            document.getElementById('finCollectedSYP').textContent = formatSYP(colSYP);
+            document.getElementById('finRemainingSYP').textContent = formatSYP(remSYP);
+            document.getElementById('finExpensesSYP').textContent = formatSYP(expSYP);
+            document.getElementById('finNetSYP').textContent = formatSYP(salesSYP - expSYP);
+
+            document.getElementById('finSalesUSD').textContent = formatUSD(salesUSD);
+            document.getElementById('finCollectedUSD').textContent = formatUSD(colUSD);
+            document.getElementById('finRemainingUSD').textContent = formatUSD(remUSD);
+            document.getElementById('finExpensesUSD').textContent = formatUSD(expUSD);
+            document.getElementById('finNetUSD').textContent = formatUSD(salesUSD - expUSD);
+
+            const expList = document.getElementById('expensesList');
+            if (state.expenses.length === 0) {
+                expList.innerHTML = `<p class="text-xs text-gray-400 text-center py-5">لا توجد مصاريف مسجلة بعد.</p>`;
+            } else {
+                expList.innerHTML = state.expenses.map(e => `
+                    <div class="py-3 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-bold text-gray-800">${escapeHtml(e.desc)}</p>
+                            <p class="text-[11px] text-gray-400">${escapeHtml(e.date)}</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm font-extrabold text-rose-700">${e.currency === 'USD' ? formatUSD(e.amount) : formatSYP(e.amount)}</span>
+                            <button onclick="confirmDeleteExpense('${e.id}')" class="text-xs text-gray-400 hover:text-rose-700 font-bold px-2 py-1 rounded-lg hover:bg-rose-50 transition">حذف</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function addExpense(event) {
+            event.preventDefault();
+            const desc = document.getElementById('expDesc').value.trim();
+            const amount = Number(document.getElementById('expAmount').value) || 0;
+            const currency = document.getElementById('expCurrency').value;
+            const date = document.getElementById('expDate').value || getTodayStr();
+            if (!desc || amount <= 0) return;
+
+            state.expenses.unshift({ id: 'EXP-' + Date.now(), desc, amount, currency, date });
+            saveExpenses();
+            document.getElementById('expDesc').value = '';
+            document.getElementById('expAmount').value = '';
+            document.getElementById('expDate').value = getTodayStr();
+            renderFinances();
+            showToast('تمت إضافة المصروف بنجاح');
+        }
+
+        function confirmDeleteExpense(id) {
+            openConfirmModal('هل أنت متأكد من حذف هذا المصروف؟', () => {
+                state.expenses = state.expenses.filter(e => e.id !== id);
+                saveExpenses();
+                renderFinances();
+                showToast('تم حذف المصروف');
+            });
+        }
+
+        // ================= النسخ الاحتياطي =================
+        function exportBackup() {
+            const payload = {
+                app: 'إدارة شَغَاف',
+                exportedAt: new Date().toISOString(),
+                exchangeRate: state.exchangeRate,
+                orders: state.orders,
+                expenses: state.expenses
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `نسخة-شغاف-${getTodayStr()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير النسخة الاحتياطية');
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.orders) && Array.isArray(data.expenses)) {
+                        state.orders = data.orders;
+                        state.expenses = data.expenses;
+                        if (data.exchangeRate) {
+                            state.exchangeRate = data.exchangeRate;
+                            localStorage.setItem(STORAGE_KEYS.EXCHANGE_RATE, String(state.exchangeRate));
+                            document.getElementById('exchangeRateInput').value = state.exchangeRate;
+                        }
+                        saveOrders();
+                        saveExpenses();
+                        renderAll();
+                        showToast('تم استيراد النسخة الاحتياطية بنجاح');
+                    } else {
+                        showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+                    }
+                } catch (err) {
+                    showToast('تعذر قراءة الملف', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // ================= نافذة التأكيد المخصصة =================
+        function openConfirmModal(message, onConfirm) {
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', () => {
+            if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
+            closeConfirmModal();
+        });
+
+        // ================= التحديث الشامل والتشغيل =================
+        function renderAll() {
+            renderActiveOrders();
+            renderCompletedOrders();
+            renderFinances();
+        }
+
+        window.onload = function() {
+            loadData();
+            renderLogoEverywhere();
+            document.getElementById('expDate').value = getTodayStr();
+            switchTab('active');
+            calculatePrice();
+        };
+    </script>
+</body>
+</html>
+```
